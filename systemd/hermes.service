@@ -1,0 +1,27 @@
+[Unit]
+Description=Hermes Agent gateway
+After=litellm.service
+Wants=litellm.service
+
+[Service]
+Type=simple
+User=hermes
+Group=hermes
+WorkingDirectory=/home/hermes
+EnvironmentFile=/etc/dgx-agents/agents.env
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 60); do \
+  curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && exit 0; \
+  sleep 3; done; exit 1'
+ExecStart=/home/hermes/.local/bin/hermes gateway
+Restart=on-failure
+RestartSec=10
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/hermes
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

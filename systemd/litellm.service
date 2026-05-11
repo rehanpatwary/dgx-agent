@@ -1,0 +1,28 @@
+[Unit]
+Description=LiteLLM router (local primary + Anthropic fallback)
+After=vllm.service
+Wants=vllm.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/dgx-agents/agents.env
+ExecStartPre=-/usr/bin/docker rm -f litellm
+# Wait for vLLM to answer /v1/models before starting the router
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 120); do \
+  curl -sf -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
+    http://127.0.0.1:8000/v1/models >/dev/null && exit 0; \
+  sleep 5; done; exit 1'
+ExecStart=/usr/bin/docker run --rm --name litellm \
+  --network=host \
+  -e LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY} \
+  -e ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY} \
+  -v /etc/dgx-agents/litellm.yaml:/app/config.yaml:ro \
+  ghcr.io/berriai/litellm:main-stable \
+    --config /app/config.yaml --port 4000
+ExecStop=/usr/bin/docker stop litellm
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

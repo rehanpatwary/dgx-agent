@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "description": "OpenClaw config for DGX Spark via LiteLLM router"
+  },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "litellm": {
+        "baseUrl": "http://127.0.0.1:4000",
+        "apiKey": "__LITELLM_MASTER_KEY__",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "primary",
+            "name": "Local + Anthropic fallback",
+            "reasoning": false,
+            "input": ["text"],
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+            "contextWindow": 65536,
+            "maxTokens": 8192
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "litellm/primary"
+      },
+      "models": {
+        "litellm/primary": { "alias": "Local" }
+      },
+      "workspace": "/home/openclaw/.openclaw/workspace",
+      "compaction": { "mode": "safeguard" },
+      "maxConcurrent": 2,
+      "subagents": { "maxConcurrent": 4 }
+    }
+  },
+  "messages": {
+    "ackReactionScope": "group-mentions"
+  }
+}

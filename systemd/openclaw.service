@@ -1,0 +1,28 @@
+[Unit]
+Description=OpenClaw gateway
+After=litellm.service
+Wants=litellm.service
+
+[Service]
+Type=simple
+User=openclaw
+Group=openclaw
+WorkingDirectory=/home/openclaw
+EnvironmentFile=/etc/dgx-agents/agents.env
+# Wait for LiteLLM to be healthy
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 60); do \
+  curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && exit 0; \
+  sleep 3; done; exit 1'
+ExecStart=/usr/bin/openclaw gateway
+Restart=on-failure
+RestartSec=10
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/openclaw
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

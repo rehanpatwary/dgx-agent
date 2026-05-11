@@ -1,0 +1,29 @@
+# /etc/dgx-agents/litellm.yaml
+# LiteLLM proxy config: local vLLM primary, Anthropic fallback.
+
+model_list:
+  # Primary: local vLLM endpoint (served-model-name = "local")
+  - model_name: primary
+    litellm_params:
+      model: openai/local
+      api_base: http://127.0.0.1:8000/v1
+      api_key: os.environ/LITELLM_MASTER_KEY
+
+  # Fallback: Anthropic cloud
+  - model_name: fallback
+    litellm_params:
+      model: anthropic/claude-sonnet-4-6
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+router_settings:
+  fallbacks:
+    - primary: ["fallback"]
+  num_retries: 2
+  request_timeout: 180
+  allowed_fails: 2
+  cooldown_time: 60
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # Log to stdout; systemd picks it up in the journal
+  set_verbose: false

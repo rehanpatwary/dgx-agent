@@ -1,0 +1,32 @@
+[Unit]
+Description=vLLM (NVFP4) on GB10
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/dgx-agents/agents.env
+ExecStartPre=-/usr/bin/docker rm -f vllm
+ExecStartPre=/usr/bin/install -d -o root -g root -m 0755 /var/cache/huggingface
+ExecStart=/usr/bin/docker run --rm --name vllm \
+  --gpus all --ipc=host \
+  -p 127.0.0.1:8000:8000 \
+  -v /var/cache/huggingface:/root/.cache/huggingface \
+  -e HF_TOKEN=${HF_TOKEN} \
+  vllm/vllm-openai:gemma4-cu130 \
+    --model ${VLLM_MODEL} \
+    --quantization modelopt \
+    --served-model-name local \
+    --max-model-len ${VLLM_MAX_MODEL_LEN} \
+    --enable-auto-tool-choice \
+    --tool-call-parser ${VLLM_TOOL_PARSER} \
+    --api-key ${LITELLM_MASTER_KEY}
+ExecStop=/usr/bin/docker stop vllm
+Restart=on-failure
+RestartSec=30
+# First-time weight pulls can take a while on Spark
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target
